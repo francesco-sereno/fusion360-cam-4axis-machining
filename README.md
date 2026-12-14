@@ -1,7 +1,7 @@
 # 4-Axis CNC Machining Process Planning in Fusion 360 CAM
 
-**Course:** Computer Aided Manufacturing (CAM Lab), Politecnico di Milano, A.Y. 2024/25
-**Team (Group 60):** Andrea Venezia · Francesco Street · Francesco Urbano Sereno
+**Course:** Computer Aided Manufacturing, Politecnico di Milano, A.Y. 2024/25
+**Team:** Andrea Venezia · Francesco Street · Francesco Urbano Sereno
 **Tools:** Autodesk Fusion 360 (CAD + CAM + simulation) · Sandvik Coromant CoroPlus ToolGuide
 
 I took a 2D technical drawing of a steel part and turned it into a full machining plan for a **4-axis CNC machining center**. The work covers setups, operation sequence, tool selection, cutting parameters and toolpaths. Each operation was checked against the machine's power and spindle-speed limits and against the drawing's tolerance and roughness requirements.
