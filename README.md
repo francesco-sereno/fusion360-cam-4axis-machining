@@ -1,144 +1,112 @@
-# 4-Axis CNC Machining Process Planning in Fusion 360 CAM
+# 4-Axis CNC Process Planning & CAM Simulation
 
-**Course:** Computer Aided Manufacturing, Politecnico di Milano, A.Y. 2024/25
-**Team:** Andrea Venezia · Francesco Street · Francesco Urbano Sereno
-**Tools:** Autodesk Fusion 360 (CAD + CAM + simulation) · Sandvik Coromant CoroPlus ToolGuide
+We developed a machining plan in **Autodesk Fusion 360** for a high-carbon steel component, starting from a dimensioned 2D drawing. The machine allowed only one additional spindle direction per setup. We organised **43 operations across three setups** to reach the inclined face, pocket and precision bores while accounting for workholding, datum availability and spindle power.
 
-I took a 2D technical drawing of a steel part and turned it into a full machining plan for a **4-axis CNC machining center**. The work covers setups, operation sequence, tool selection, cutting parameters and toolpaths. Each operation was checked against the machine's power and spindle-speed limits and against the drawing's tolerance and roughness requirements.
+[Explore the interactive 3D model](https://a360.co/4BvhDwC) · [View the technical drawing](docs/drawing_2d.pdf) · [Read the full report](docs/technical_report.pdf) · [Open the Fusion project](cad/cam_project.f3d)
 
-**Interactive 3D model:** [Open in Autodesk Fusion Viewer](https://a360.co/4BvhDwC)
-
-![Finished part render](docs/images/part_render.png)
-
----
+![Fusion 360 render of the finished component showing the inclined face, central bore and recessed surface](docs/images/part_render.png)
 
 ## Key results
 
 | Metric | Value |
 |---|---|
-| Material | C90E2U steel (ISO P3.1.Z.AN) |
-| Stock | 262 × 124 × 130 mm |
-| Setups | 3 |
-| Operations | 43 (milling, pocketing, 3D finishing, drilling, reaming, boring, tapping, chamfering) |
-| Cutting tools | 20 |
-| Total cycle time | **51 min 14 s**, including loading/unloading, tool changes and repositioning |
-| Throughput | **1.17 parts/hour** |
-| Peak cutting power | 15.79 kW out of the 16 kW available |
+| Material and stock | C90E2U steel (ISO P3.1.Z.AN), 262 × 124 × 130 mm |
+| Process plan | 3 setups, 43 operations, 20 cutting tools |
+| Estimated cycle time | **52 min 40 s** from the individual operation times |
+| Estimated throughput | **1.14 parts/hour** at the calculated cycle time |
+| Peak calculated cutting power | **15.79 kW** against a 16 kW spindle limit |
 
----
+The project covered CAD modelling, CAM programming, simulation and analytical checks. Physical machining and dimensional inspection were outside its scope.
 
-## Repository contents
+<details>
+<summary>Cycle time calculation and comparison with the original report</summary>
 
-| File | What it is |
-|---|---|
-| [`cad/cam_project.f3d`](cad/cam_project.f3d) | **Main deliverable:** Fusion 360 archive with the part model, stock, the 3 setups, every toolpath and the simulation |
-| [`cad/part.step`](cad/part.step) | Neutral CAD export (STEP) of the finished part, viewable in any CAD tool |
-| [`cad/fixture.f3d`](cad/fixture.f3d) | Workholding fixture model (Orange Vise) provided by the course and used in every setup |
-| [`docs/drawing_2d.pdf`](docs/drawing_2d.pdf) | **Input:** technical drawing supplied by the course, with dimensions, GD&T, tolerances and roughness |
-| [`docs/technical_report.pdf`](docs/technical_report.pdf) | **Full technical report:** formulas, feature/operation tables, precedence graphs, cycle times, tool list and verification of power, roughness and tolerances |
-| [`docs/images/`](docs/images/) | Part render, 2D drawing preview, and Fusion 360 CAM setup screenshots |
+The [original report](docs/technical_report.pdf) gives a cycle time of **51 min 14 s** and a throughput of **1.17 parts/hour**. Adding the individual entries in Section 3.1 gives **52 min 40 s**. The estimates above use this sum. The reason for the discrepancy remains unresolved.
 
-> **How to inspect the 3D model:** view it directly in the browser via the [Autodesk Fusion Viewer](https://a360.co/4BvhDwC), open [`cad/part.step`](cad/part.step) in any CAD viewer, or open [`cad/cam_project.f3d`](cad/cam_project.f3d) in Fusion 360 (*File → Open → Open from my computer…*, CAM data is in the **Manufacture** workspace).
+| Time component (mm:ss) | Setup 1 | Setup 2 | Setup 3 | Total |
+|---|---:|---:|---:|---:|
+| Machining | 12:58 | 01:31 | 24:51 | 39:20 |
+| Tool changes | 01:00 | 00:15 | 04:15 | 05:30 |
+| Loading and unloading | 02:00 | 02:00 | 02:00 | 06:00 |
+| Spindle repositioning | 00:30 | 00:10 | 01:10 | 01:50 |
+| **Sum of individual entries** | **16:28** | **03:56** | **32:16** | **52:40** |
+| Reported subtotal | 15:08 | 03:56 | 32:10 | 51:14 |
 
----
+Estimated throughput is 3,600 seconds per hour divided by 3,160 seconds per part. It assumes consecutive cycles with no additional downtime.
 
-## Problem definition
-
-**Group-specific variables:**
-
-- **V1, material:** P3.1.Z.AN, i.e. C90E2U high-carbon steel in the Sandvik Coromant classification
-- **V2, threaded holes:** M8 × 1.25
-- **V3, tilted face angle:** 33°
-- **V4, stock size:** 262 × 124 × 130 mm
-
-**Machine tool:** 4-axis machining center. The spindle starts along Z, and each setup may use only **one** additional direction (±X or ±Y).
-
-| Parameter | Value |
-|---|---|
-| Working area (X, Y, Z) | 1160 × 1000 × 900 mm |
-| Max spindle speed | 14 000 rpm |
-| Spindle power | 16 kW |
-| Rapid speed | 42 m/min |
-| Tool change / spindle repositioning / load-unload | 15 s / 5 s / 60 s |
-
-**Main drawing requirements:**
-
-- Ø52 H7 bore and 2 × Ø10 H7 holes, with Ra 3.2 on the bore
-- 33° inclined datum face D (Ra 3.2), with 4 × M8 holes positioned relative to D and F
-- R76 hollow surface and R8 pocket (Ra 3.2), symmetric about datum E
-- Parallelism, perpendicularity, inclination and position tolerances of 0.1 mm relative to datums A, C, D, E and F
-- Defaults: chamfers C1.5, fillets R3, size tolerance H10/h10, Ra 12.5
-
-![2D Technical Drawing](docs/images/drawing_2d.png)
-
----
+</details>
 
 ## Process plan
 
-```mermaid
-flowchart LR
-    S0["Raw stock<br/>262×124×130"] --> S1
-    S1["Setup 1 (15:08)<br/>Face A datum, side faces,<br/>R3 fillets, Ø8 side hole"] --> S2
-    S2["Setup 2 (03:56)<br/>Front/back faces (datum C),<br/>C1.5 chamfers"] --> S3
-    S3["Setup 3 (32:10)<br/>Top faces, 33° face D, R76 hollow,<br/>pocket, Ø52 H7 bore, holes, threads"] --> P["Finished part"]
-```
+Each setup started with the spindle along Z and allowed one additional direction from ±X or ±Y. We machined **datum A first** to establish a reference for subsequent operations. In Setup 3, we machined the **33° face D** before drilling hole F at the same inclination. Both datums were then available for locating the four M8 holes on that face.
 
-| Setup | Workholding | Main operations | Time |
-|---|---|---|---|
-| **1** | Located on the long side and clamped from the top | Face milling of the bottom face (**datum A**, machined first so later features can reference it) and side faces; rough and finish R3 fillets; Ø8 drilling | 15:08 |
-| **2** | Located on the front and bottom faces, clamped from the right and left | Face milling of the front and back faces (datum C); C1.5 chamfers | 03:56 |
-| **3** | Located on the front and bottom faces, clamped from the right and left | Top-face milling; 33° face D; R76 hollow (parallel finishing + blending); rough and finish pocketing; Ø10 H7 (drill + ream); 6 × M8 (drill + tap); Ø52 H7 (drill + boring bar); chamfers | 32:10 |
+| Setup | Workholding and main operations | Operations | Time (mm:ss) |
+|---|---|---:|---:|
+| **1** | Locate on the long side and clamp from above. Machine datum A, side faces, R3 fillets and the Ø8 side hole. | 11 | 16:28 |
+| **2** | Locate on the front and bottom faces and clamp from both sides. Machine the front and back faces, including datum C, and C1.5 chamfers. | 4 | 03:56 |
+| **3** | Retain the front and bottom references. Machine the inclined face, R76 recess, R8 pocket, H7 holes, threads and remaining chamfers. | 28 | 32:16 |
 
 | Setup 1 | Setup 2 | Setup 3 |
-| :---: | :---: | :---: |
-| ![Setup 1](docs/images/setup_1.png) | ![Setup 2](docs/images/setup_2.png) | ![Setup 3](docs/images/setup_3.png) |
+|:---:|:---:|:---:|
+| ![Fusion 360 CAM simulation, setup 1](docs/images/setup_1.png) | ![Fusion 360 CAM simulation, setup 2](docs/images/setup_2.png) | ![Fusion 360 CAM simulation, setup 3](docs/images/setup_3.png) |
 
-The precedence graphs for every setup and the complete feature → operation tables (S1-M1 … S3-C5) are in **Chapter 2** of the report.
+**Setup 3 accounts for 61% of the estimated cycle time.** Its 17 tool changes alone take 4 min 15 s. This makes tool consolidation a candidate for further study, subject to access and surface finish requirements.
 
-### Tooling highlights
+<details>
+<summary>Technical drawing and feature requirements</summary>
 
-Most tools come from **Sandvik Coromant**, with a few from McMaster-Carr and Kennametal:
+![Dimensioned drawing with sections, geometric tolerances, datums and surface finish requirements](docs/images/drawing_2d.png)
 
-- Ø16 / Ø25.4 flat and face mills for roughing and facing
-- Ø3 to Ø8 ball-end mills for fillets and the R76 hollow; a Ø0.8 ball-end mill for the smallest edge chamfer
-- Ø6.7 drills + M8 taps, a Ø10 H7 reamer, and an **adjustable boring bar** (Ø51 → Ø52) for the H7 bore
+The assigned design specifies a Ø52 H7 bore, two Ø10 H7 holes, M8 × 1.25 threads and a 33° inclined face. The drawing also defines the datum relationships and local surface finish requirements.
 
-The full tool table with catalogue codes is in **Section 3.3** of the report.
+[Open the full-resolution drawing (PDF)](docs/drawing_2d.pdf)
 
----
+</details>
 
-## Verification
+<details>
+<summary>Machine specifications and tooling decisions</summary>
 
-Every operation was checked analytically, using the cutting-force and power formulas in Chapter 1 of the report together with the toolpath parameters from Fusion 360:
+| Machine parameter | Value |
+|---|---:|
+| Working envelope (X × Y × Z) | 1,160 × 1,000 × 900 mm |
+| Maximum spindle speed | 14,000 rpm |
+| Spindle power | 16 kW |
+| Rapid traverse | 42 m/min |
+| Tool change | 15 s |
+| Spindle repositioning | 5 s |
+| Loading or unloading | 60 s each |
 
-- **Cutting power:** computed per operation with the specific cutting force k<sub>c</sub>. The model distinguishes three cases by the number of teeth engaged (z < 1, 1–2, > 2). All operations stay under 16 kW.
-- **Spindle speed:** every operation is at or below 14 000 rpm.
-- **Roughness:** theoretical R<sub>max</sub> and R<sub>a</sub> from the feed per tooth and the tool nose radius (or entering angle). The Ra 3.2 features reach Ra 0.5 (face D), 1.89 (pocket) and 0.56 (bore).
-- **Tolerances:** tools were chosen for their H7/h10 capability, then checked with Fusion's stock-simulation deviation tool.
+We used Sandvik Coromant CoroPlus ToolGuide for tool selection. The plan includes a reamer for the Ø10 H7 holes and an adjustable boring bar for the Ø52 H7 bore. The standard chamfer mill could not reach the edge of the R76 recess, so we selected a Ø0.8 mm ball-end mill for that feature.
 
----
+Chapter 2 of the [technical report](docs/technical_report.pdf) maps features to operations and shows the precedence graphs. Section 3.3 lists the tools and catalogue references.
 
-## Challenges and limitations
+</details>
 
-These are the critical points we found and how we handled them. They are what a reviewer should look at first.
+## Verification and limitations
 
-1. **Running right at the power limit.** The machine limit is 16 kW, and the C90E2U steel is hard to cut. To hold that limit while still keeping cycle time down, many roughing passes were tuned to **15–15.8 kW**: S3-H6 (bore pre-drilling) at 15.79 kW, and S1-M5 and S3-M3 at 15.6 kW. That leaves almost no safety margin. On a real machine these passes would need lower a<sub>p</sub> or f<sub>z</sub>.
-2. **Only one extra spindle direction per setup.** Because of this constraint the part needed **3 setups**. The inclined face D and its holes had to share a setup with the rest of the top-side features, so **Setup 3 makes up about 63 % of the cycle time** and has 17 tool changes.
-3. **Datum C parallelism not guaranteed.** The surfaces finished by S1-F1/F2 must be parallel (0.1) to datum C, but datum C is only machined in Setup 2. The requirement therefore **cannot be guaranteed** with this setup order. This is a known weakness of the plan.
-4. **H7 holes slightly out of tolerance in simulation.** For Ø10 H7 (S3-H2, +0.018 mm) and Ø52 H7 (S3-H7, +0.035 mm), Fusion's simulation never went below nominal but went **slightly over the upper deviation**. Because the selected reamer and boring bar are rated for H7, we attributed this to the simulation's resolution rather than to the process. A real part would still need measuring to confirm.
-5. **Pocket and blended surface vs. h10.** The R8 pocket (S3-PO1/PO2) and the R76 blend (S3-B1) show deviations of up to **0.15 mm** in simulation, which is larger than the +0.087 mm h10 band that applies to the smallest features.
-6. **Datum-driven sequencing.** Datum A is machined first in Setup 1. Face D is machined before hole F, and hole F is drilled at the same tool inclination as face D, which satisfies the ⊥ Ø0.1 requirement relative to D. The 4 × M8 holes come last, so both of their reference datums (D and F) already exist.
-7. **Small-radius details.** The edge chamfer at the R76 hollow (S3-C5) could not be reached with the chamfer mill and needed a **Ø0.8 mm ball-end mill**. That single operation takes 1:24 of cycle time.
+| Check | Finding |
+|---|---|
+| **Power and spindle speed** | All calculated cutting powers and programmed spindle speeds stayed within the specified limits. Operation S3-H6 left just **0.21 kW (1.3%)** of power margin. |
+| **Surface roughness** | For the specified Ra limit of 3.2 µm, the theoretical estimates were 0.50 µm on face D, 1.89 µm in the pocket and 0.56 µm in the bore. |
+| **Datum C parallelism** | Operations S1-F1 and S1-F2 precede the machining of datum C in Setup 2. The current sequence therefore leaves the 0.1 mm parallelism requirement unverified. |
+| **H7 holes** | Stock simulation indicated small deviations beyond the upper limits for the Ø10 and Ø52 holes. The cause remains unresolved. Physical inspection would be needed to confirm compliance. |
+| **Pocket and blended surface** | The report describes simulated deviations of up to 0.15 mm. Each feature needs to be assessed against the tolerance for its own nominal dimension. |
 
-### Possible improvements
+The first priorities for a revised plan would be to establish datum C before the dependent finishing operations and to evaluate how reducing peak cutting power affects cycle time.
 
-- Re-plan the setup order so datum C exists before the S1 fillet finishing, which would fix the parallelism issue.
-- Use high-feed or trochoidal (adaptive) roughing to get more power margin without losing cycle time.
-- Combine tools, for example by using one ball-end mill for more of the fillet operations, to cut Setup 3's tool changes.
+## Project files
 
----
+| Resource | Contents |
+|---|---|
+| [Fusion 360 project](cad/cam_project.f3d) | Part, stock, setups and toolpaths. Open the **Manufacture** workspace to inspect the CAM operations and run the simulation. |
+| [STEP model](cad/part.step) | Finished part geometry for other CAD applications |
+| [Fixture model](cad/fixture.f3d) | Orange Vise workholding model supplied by the course |
+| [Technical drawing](docs/drawing_2d.pdf) | Original course drawing with dimensions, tolerances and surface finish requirements |
+| [Technical report](docs/technical_report.pdf) | Original submission with calculations, operation sequences and verification tables |
+| [Image gallery](docs/images/) | Part render, drawing preview and setup screenshots |
 
-## Notes
+## Team
 
-- The fixture and the part drawing were provided by the course. The CAM programming, tool selection, verification and report are the team's work.
-- The report was written for academic assessment, so it has a few typos and cross-reference errors (for example an unresolved "tab ??" reference). The technical content is unchanged.
+**Computer Aided Manufacturing** · Politecnico di Milano · 2024/25 · Group 60
+
+Andrea Venezia · Francesco Street · Francesco Urbano Sereno
